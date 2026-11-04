@@ -10,7 +10,7 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { colors, font, radius, shadow, spacing, START } from './theme';
+import { colors, font, onSchemeChange, radius, shadow, spacing, START } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export { Ionicons };
@@ -30,7 +30,7 @@ export function Card({ children, tone }: { children: ReactNode; tone?: 'primary'
       style={[
         styles.card,
         tone === 'primary' && { backgroundColor: colors.primary, borderColor: colors.primary },
-        tone === 'danger' && { backgroundColor: colors.dangerBg, borderColor: '#FECDCA' },
+        tone === 'danger' && { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
       ]}
     >
       {children}
@@ -264,7 +264,7 @@ export function StatCard({
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.stat, primary && { backgroundColor: colors.primary, borderColor: colors.primary }, pressed && { opacity: 0.9 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         {icon ? <Ionicons name={icon} size={18} color={primary ? colors.primaryText : tone === 'danger' ? colors.danger : colors.primary} /> : null}
-        <Text style={{ color: primary ? '#D1FADF' : colors.textMuted, fontSize: font.sm, textAlign: START, flex: 1 }}>{label}</Text>
+        <Text style={{ color: primary ? colors.onPrimaryMuted : colors.textMuted, fontSize: font.sm, textAlign: START, flex: 1 }}>{label}</Text>
       </View>
       <Text style={{ color: primary ? colors.primaryText : tone === 'danger' ? colors.danger : colors.text, fontSize: font.xl, fontWeight: '800', textAlign: START }}>
         {value}
@@ -382,7 +382,9 @@ export function Banner({ message, tone = 'danger' }: { message: string; tone?: '
   );
 }
 
-const styles = StyleSheet.create({
+/** Rebuilt when the color scheme changes (StyleSheet values are copied at creation). */
+const buildStyles = () =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
   screenScroll: { flex: 1, backgroundColor: colors.background },
   screenContent: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: 760, alignSelf: 'center' },
@@ -473,4 +475,8 @@ const styles = StyleSheet.create({
   segmentSelected: { backgroundColor: colors.surface, ...shadow },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   banner: { borderRadius: radius.md, padding: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+});
+let styles = buildStyles();
+onSchemeChange(() => {
+  styles = buildStyles();
 });

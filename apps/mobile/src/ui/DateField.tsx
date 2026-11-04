@@ -3,7 +3,7 @@ import { createElement, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { formatDate } from '@/lib/format';
 import { Ionicons } from './components';
-import { colors, font, radius, spacing, START } from './theme';
+import { colors, font, radius, spacing, START, currentScheme } from './theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -55,6 +55,7 @@ export function DateField({
             color: colors.text,
             direction: 'rtl',
             outline: 'none',
+            colorScheme: currentScheme(),
           },
         })
       ) : (

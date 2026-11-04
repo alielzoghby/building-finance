@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { ApiError } from '@/lib/errors';
 import { AuthProvider } from '@/lib/auth';
+import { AppThemeProvider } from '@/ui/ThemeProvider';
 
 export default function RootLayout() {
   const [queryClient] = useState(
@@ -25,8 +25,9 @@ export default function RootLayout() {
     <View style={{ flex: 1 }} {...(Platform.OS === 'web' ? { dir: 'rtl', lang: 'ar' } : {})}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }} />
+          <AppThemeProvider>
+            <Stack screenOptions={{ headerShown: false }} />
+          </AppThemeProvider>
         </AuthProvider>
       </QueryClientProvider>
     </View>

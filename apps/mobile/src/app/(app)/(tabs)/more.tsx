@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { SetupCard } from '@/features/setup/SetupCard';
 import { useAuth, usePermissions } from '@/lib/auth';
-import { Avatar, Body, Button, Card, IconCircle, ListRow, Screen, SectionTitle } from '@/ui/components';
+import { Avatar, Body, Button, Card, IconCircle, ListRow, Screen, SectionTitle, Segmented } from '@/ui/components';
+import { useTheme } from '@/ui/ThemeProvider';
+import type { ThemeMode } from '@/ui/theme';
 import { View } from 'react-native';
 
 const roleLabels = { ADMIN: 'مدير', ACCOUNTANT: 'محاسب', VIEWER: 'مشاهد' } as const;
@@ -9,6 +11,7 @@ const roleLabels = { ADMIN: 'مدير', ACCOUNTANT: 'محاسب', VIEWER: 'مش�
 export default function MoreScreen() {
   const { user, logout } = useAuth();
   const { isAdmin } = usePermissions();
+  const theme = useTheme();
   return (
     <Screen>
       <Card>
@@ -29,6 +32,18 @@ export default function MoreScreen() {
       <ListRow left={<IconCircle icon="repeat-outline" />} title="المصروفات المتكررة" subtitle="النظافة والكهرباء والبواب…" onPress={() => router.push('/templates')} />
 
       <SectionTitle>الإعدادات</SectionTitle>
+      <Card>
+        <Body muted>شكل الأبلكيشن</Body>
+        <Segmented<ThemeMode>
+          value={theme.mode}
+          onChange={theme.setMode}
+          options={[
+            { value: 'system', label: 'زي الموبايل' },
+            { value: 'light', label: 'فاتح' },
+            { value: 'dark', label: 'غامق' },
+          ]}
+        />
+      </Card>
       <SetupCard />
       <ListRow left={<IconCircle icon="chatbubble-ellipses-outline" />} title="إعدادات رسالة واتساب" subtitle="التحية وشكل كل بند (مثلاً المياه 70 ثابت)" onPress={() => router.push('/message-settings')} />
       <ListRow left={<IconCircle icon="time-outline" />} title="الأرصدة الافتتاحية" subtitle="مديونيات السكان من قبل النظام" onPress={() => router.push('/opening-balances')} />
