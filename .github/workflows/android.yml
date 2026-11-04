@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Same environment as Deploy, so secrets saved under Environments → production are visible too.
+    environment: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,4 +24,8 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Start the EAS build
         working-directory: apps/mobile
-        run: eas build --platform android --profile preview --non-interactive --no-wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::EXPO_TOKEN is empty: add it under Settings → Secrets and variables → Actions (or Environments → production)"; exit 1; fi
+          eas build --platform android --profile preview --non-interactive --no-wait
