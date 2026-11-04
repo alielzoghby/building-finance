@@ -1,0 +1,33 @@
+{
+  // Cloudflare Workers — Free plan. Step-by-step: DEPLOY.md (repo root).
+  // Secrets (never committed): wrangler secret put JWT_SECRET / BOOTSTRAP_TOKEN
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "building-finance-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // https://building-finance-api.linkinbio-api.workers.dev (workers.dev on; preview URLs off)
+  "workers_dev": true,
+  "preview_urls": false,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Created with: wrangler hyperdrive create building-finance-db --connection-string="<NEON DIRECT URL>"
+      "id": "adde9858bd964c07b4150880c28a3a71"
+    }
+  ],
+  // Daily automatic backup (approved 2026-11-04). Created with: wrangler r2 bucket create building-finance-backups
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "building-finance-backups" }],
+  // 01:00 UTC = 03:00 Cairo.
+  "triggers": { "crons": ["0 1 * * *"] },
+  "vars": {
+    "ACCESS_TOKEN_TTL_SECONDS": "900",
+    "REFRESH_TOKEN_TTL_SECONDS": "2592000",
+    "PBKDF2_ITERATIONS": "100000",
+    "LOGIN_MAX_ATTEMPTS": "5",
+    "LOGIN_LOCK_MINUTES": "15",
+    // The web app's address (Cloudflare Pages). Comma-separated if more than one.
+    "ALLOWED_ORIGINS": "https://building-finance.pages.dev"
+  }
+}

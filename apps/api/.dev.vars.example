@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev` (never commit .dev.vars)
+JWT_SECRET=change-me-to-a-random-string-of-at-least-32-chars
+BOOTSTRAP_TOKEN=change-me-one-time-setup-token

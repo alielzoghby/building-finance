@@ -1,0 +1,32 @@
+{
+  "name": "building-finance",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Residential building financial management (mobile + API)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "api:dev": "npm run dev -w @bfm/api",
+    "api:local": "npm run local -w @bfm/api",
+    "api:migrate": "npm run migrate -w @bfm/api",
+    "mobile:start": "npm run start -w @bfm/mobile",
+    "deploy:api": "npm run deploy -w @bfm/api",
+    "deploy:web": "npm run deploy:web -w @bfm/mobile",
+    "db:backup": "npm run backup -w @bfm/api --",
+    "db:restore": "npm run restore -w @bfm/api --"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

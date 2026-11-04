@@ -1,0 +1,25 @@
+# Android APK on demand (approved 2026-11-04): Actions → "Android APK" → Run workflow.
+# Builds on Expo's servers (EAS free tier); the APK link appears on expo.dev when it finishes.
+name: Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Start the EAS build
+        working-directory: apps/mobile
+        run: eas build --platform android --profile preview --non-interactive --no-wait
