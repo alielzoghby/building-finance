@@ -2,6 +2,7 @@ import { isIsoDate } from '@bfm/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useApartment, useApartmentAction } from '@/features/people/api';
+import { LateJoinBanner } from '@/features/people/LateJoinBanner';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { useInSetup } from '@/features/setup/api';
 import { ApartmentSetupTools } from '@/features/setup/ApartmentSetupTools';
@@ -43,6 +44,7 @@ export default function ApartmentDetailsScreen() {
 
   return (
     <Screen>
+      <LateJoinBanner apartmentId={id} />
       <Card>
         <SectionTitle>
           شقة {a.apartmentNumber} — الدور {a.floorNumber}

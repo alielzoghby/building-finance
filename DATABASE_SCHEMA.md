@@ -599,6 +599,8 @@ The two logical accounts represent funding classifications. If the building uses
 
 - Migration `0011`: `app_users.failed_login_count`, `locked_until`, `password_changed_at`; table `backup_runs` (kind AUTO/MANUAL, storage_key, size_bytes, created_by, created_at).
 
+- Migration `0012`: `buildings.late_join_cutoff_day` (1–28, default 5). Month responsibility = the day-1 assignment, or — for an apartment vacant on day 1 — its first assignment starting on or before the cutoff day (`monthAssignments`).
+
 ---
 
 **End of Database Schema – Version 1.1**

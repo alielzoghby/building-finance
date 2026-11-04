@@ -25,6 +25,7 @@ export function toBuildingDto(b: BuildingRow): BuildingDto {
     timezone: b.timezone,
     systemStartDate: b.system_start_date,
     setupStatus: b.setup_status,
+    lateJoinCutoffDay: b.late_join_cutoff_day,
   };
 }
 
@@ -69,6 +70,7 @@ export const buildingRoutes = new Hono<AppEnv>()
           ...(input.address !== undefined ? { address: input.address } : {}),
           ...(input.floorsCount !== undefined ? { floors_count: input.floorsCount } : {}),
           ...(input.systemStartDate !== undefined ? { system_start_date: input.systemStartDate } : {}),
+          ...(input.lateJoinCutoffDay !== undefined ? { late_join_cutoff_day: input.lateJoinCutoffDay } : {}),
         })
         .where('id', '=', me.buildingId)
         .returningAll()
@@ -79,8 +81,9 @@ export const buildingRoutes = new Hono<AppEnv>()
           address: before.address,
           floorsCount: before.floors_count,
           systemStartDate: before.system_start_date,
+          lateJoinCutoffDay: before.late_join_cutoff_day,
         } as Record<string, unknown>,
-        { name: input.name, address: input.address, floorsCount: input.floorsCount, systemStartDate: input.systemStartDate },
+        { name: input.name, address: input.address, floorsCount: input.floorsCount, systemStartDate: input.systemStartDate, lateJoinCutoffDay: input.lateJoinCutoffDay },
       );
       if (changes) {
         await writeAudit(trx, {

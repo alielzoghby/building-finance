@@ -18,7 +18,7 @@ import { Errors } from '../../platform/errors';
 import { inTransaction } from '../../platform/tx';
 import { getBuilding } from '../building/routes';
 import { draftTotalFor } from './expenses.service';
-import { apartmentsOnDate, assertMonthEditable, loadMonth, monthEnd, monthStart } from './shared';
+import { apartmentsForMonth, assertMonthEditable, loadMonth, monthAssignments, monthEnd, monthStart } from './shared';
 
 async function toDtos(db: Database, months: MonthRow[]): Promise<MonthDto[]> {
   if (months.length === 0) return [];
@@ -169,7 +169,7 @@ async function generateRecurringIn(
       .where('template_id', '=', t.id)
       .execute();
 
-    const apartments = await apartmentsOnDate(trx, me.buildingId, participantIds, start);
+    const apartments = await apartmentsForMonth(trx, me.buildingId, participantIds, month);
     const total = draftTotalFor(
       {
         method: t.allocation_method,
@@ -324,24 +324,11 @@ export async function changeMonthStatus(db: Database, me: CurrentUser, monthId: 
 /** Persons with at least one ACTIVE apartment on day 1 of the month — the selectable participants. */
 export async function monthParticipantOptions(db: Database, buildingId: string, monthId: string): Promise<MonthParticipantOptionDto[]> {
   const month = await loadMonth(db, buildingId, monthId);
-  const day1 = monthStart(month);
-  const rows = await db
-    .selectFrom('apartment_assignments as aa')
-    .innerJoin('apartments as a', 'a.id', 'aa.apartment_id')
-    .innerJoin('persons as p', 'p.id', 'aa.person_id')
-    .select(['p.id as person_id', 'p.full_name', 'a.id as apartment_id', 'a.apartment_number', 'a.sort_order'])
-    .where('a.building_id', '=', buildingId)
-    .where('a.status', '=', 'ACTIVE')
-    .where('aa.valid_from', '<=', day1)
-    .where((eb) => eb.or([eb('aa.valid_to', 'is', null), eb('aa.valid_to', '>=', day1)]))
-    .orderBy('p.full_name')
-    .orderBy('a.sort_order')
-    .execute();
   const byPerson = new Map<string, MonthParticipantOptionDto>();
-  for (const r of rows) {
-    const entry = byPerson.get(r.person_id) ?? { personId: r.person_id, personName: r.full_name, apartments: [] };
-    entry.apartments.push({ apartmentId: r.apartment_id, apartmentNumber: r.apartment_number });
-    byPerson.set(r.person_id, entry);
+  for (const r of await monthAssignments(db, buildingId, month)) {
+    const entry = byPerson.get(r.personId) ?? { personId: r.personId, personName: r.personName, apartments: [] };
+    entry.apartments.push({ apartmentId: r.apartmentId, apartmentNumber: r.apartmentNumber });
+    byPerson.set(r.personId, entry);
   }
   return [...byPerson.values()];
 }

@@ -19,6 +19,7 @@ export interface BuildingsTable {
   setup_status: ColumnType<'IN_SETUP' | 'COMPLETED', 'IN_SETUP' | 'COMPLETED' | undefined, 'IN_SETUP' | 'COMPLETED'>;
   setup_completed_at: NullableTimestamp;
   setup_completed_by: string | null;
+  late_join_cutoff_day: Generated<number>;
   created_at: Generated<Date>;
   updated_at: NullableTimestamp;
 }

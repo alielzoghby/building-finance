@@ -90,6 +90,95 @@ export async function apartmentsOnDate(
   return result;
 }
 
+export interface MonthAssignment {
+  personId: string;
+  personName: string;
+  apartmentId: string;
+  apartmentNumber: string;
+  sortOrder: number;
+  /** Took a vacant apartment after day 1, within the late-join cutoff. */
+  late: boolean;
+}
+
+/** The last day of `month` on which taking a VACANT apartment still counts for that month. */
+export async function lateJoinCutoff(db: Executor, buildingId: string, month: Pick<MonthRow, 'year' | 'month'>): Promise<string> {
+  const b = await db.selectFrom('buildings').select('late_join_cutoff_day').where('id', '=', buildingId).executeTakeFirstOrThrow();
+  return `${monthStart(month).slice(0, 8)}${String(b.late_join_cutoff_day).padStart(2, '0')}`;
+}
+
+/**
+ * Who is responsible for each ACTIVE apartment for a month (BRD v1.1 §3.3, late join approved 2026-11-04):
+ *  - the person assigned on day 1; or
+ *  - if the apartment was VACANT on day 1: the first person assigned to it on or before the cutoff day.
+ * A hand-over between two persons after day 1 does not change the month (the day-1 person keeps it).
+ */
+export async function monthAssignments(
+  db: Executor,
+  buildingId: string,
+  month: Pick<MonthRow, 'year' | 'month'>,
+  personIds?: string[],
+): Promise<MonthAssignment[]> {
+  if (personIds && personIds.length === 0) return [];
+  const day1 = monthStart(month);
+  const cutoff = await lateJoinCutoff(db, buildingId, month);
+  let q = db
+    .selectFrom('apartment_assignments as aa')
+    .innerJoin('apartments as a', 'a.id', 'aa.apartment_id')
+    .innerJoin('persons as p', 'p.id', 'aa.person_id')
+    .select(['aa.person_id', 'p.full_name', 'a.id as apartment_id', 'a.apartment_number', 'a.sort_order', 'aa.valid_from'])
+    .where('a.building_id', '=', buildingId)
+    .where('a.status', '=', 'ACTIVE')
+    .where((eb) =>
+      eb.or([
+        // Responsible on day 1
+        eb.and([eb('aa.valid_from', '<=', day1), eb.or([eb('aa.valid_to', 'is', null), eb('aa.valid_to', '>=', day1)])]),
+        // Took a vacant apartment within the cutoff (the first such assignment only)
+        eb.and([
+          eb('aa.valid_from', '>', day1),
+          eb('aa.valid_from', '<=', cutoff),
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('apartment_assignments as o')
+                .select('o.id')
+                .whereRef('o.apartment_id', '=', 'aa.apartment_id')
+                .where((x) =>
+                  x.or([
+                    x.and([x('o.valid_from', '<=', day1), x.or([x('o.valid_to', 'is', null), x('o.valid_to', '>=', day1)])]),
+                    x.and([x('o.valid_from', '>', day1), x('o.valid_from', '<', x.ref('aa.valid_from'))]),
+                  ]),
+                ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  if (personIds) q = q.where('aa.person_id', 'in', personIds);
+  const rows = await q.orderBy('p.full_name').orderBy('a.sort_order').execute();
+  return rows.map((r) => ({
+    personId: r.person_id,
+    personName: r.full_name,
+    apartmentId: r.apartment_id,
+    apartmentNumber: r.apartment_number,
+    sortOrder: r.sort_order,
+    late: r.valid_from > day1,
+  }));
+}
+
+/** Apartments each participant is responsible for in `month` (see monthAssignments). */
+export async function apartmentsForMonth(
+  db: Executor,
+  buildingId: string,
+  personIds: string[],
+  month: Pick<MonthRow, 'year' | 'month'>,
+): Promise<Map<string, AllocationApartment[]>> {
+  const result = new Map<string, AllocationApartment[]>(personIds.map((id) => [id, []]));
+  for (const r of await monthAssignments(db, buildingId, month, personIds)) {
+    result.get(r.personId)!.push({ apartmentId: r.apartmentId, apartmentNumber: r.apartmentNumber, sortOrder: r.sortOrder });
+  }
+  return result;
+}
+
 /** Ensures apartment ids belong to this building. */
 export async function assertApartmentsExist(db: Executor, buildingId: string, apartmentIds: string[]) {
   if (apartmentIds.length === 0) return;

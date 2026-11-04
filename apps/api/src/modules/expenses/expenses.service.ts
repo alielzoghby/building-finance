@@ -29,7 +29,7 @@ import { AppError, Errors } from '../../platform/errors';
 import { inTransaction } from '../../platform/tx';
 import {
   allocationErrorToApp,
-  apartmentsOnDate,
+  apartmentsForMonth,
   assertApartmentsExist,
   assertMonthEditable,
   loadMonth,
@@ -117,10 +117,10 @@ async function computeAllocation(
   db: Database | Transaction<DB>,
   buildingId: string,
   e: ExpenseRow,
-  day1: string,
+  month: { year: number; month: number },
 ): Promise<AllocationResult> {
   const { def, participantIds } = await loadDefinition(db, e);
-  const apartments = await apartmentsOnDate(db, buildingId, participantIds, day1);
+  const apartments = await apartmentsForMonth(db, buildingId, participantIds, month);
   try {
     return allocateExpense(toAllocationInput(def, participantIds, apartments));
   } catch (err) {
@@ -296,8 +296,8 @@ function definitionColumns(input: Definition) {
   };
 }
 
-async function refreshDraftTotal(trx: Transaction<DB>, buildingId: string, expenseId: string, input: Definition, day1: string, written: { participantIds: string[]; rates: Map<string, string> }) {
-  const apartments = await apartmentsOnDate(trx, buildingId, written.participantIds, day1);
+async function refreshDraftTotal(trx: Transaction<DB>, buildingId: string, expenseId: string, input: Definition, month: { year: number; month: number }, written: { participantIds: string[]; rates: Map<string, string> }) {
+  const apartments = await apartmentsForMonth(trx, buildingId, written.participantIds, month);
   const total = draftTotalFor(
     {
       method: input.allocationMethod,
@@ -336,6 +336,20 @@ async function writeSnapshot(trx: Transaction<DB>, expenseId: string, result: Al
   }
 }
 
+/**
+ * Re-computes an APPROVED expense's snapshot with the current participants and month assignments
+ * (used when a late responsible person joins). The caller re-balances the affected residents.
+ */
+export async function recomputeApprovedExpense(trx: Transaction<DB>, buildingId: string, expenseId: string, month: { year: number; month: number }) {
+  const e = await lockExpense(trx, buildingId, expenseId);
+  if (e.approval_status !== 'APPROVED') return;
+  await trx.deleteFrom('expense_allocations').where('expense_id', '=', expenseId).execute();
+  const result = await computeAllocation(trx, buildingId, e, month);
+  await trx.updateTable('monthly_expenses').set({ total_amount: money.str(result.total) }).where('id', '=', expenseId).execute();
+  await writeSnapshot(trx, expenseId, result);
+  await syncPaymentStatus(trx, expenseId);
+}
+
 // ---------- Commands ----------
 
 export async function createExpense(db: Database, me: CurrentUser, input: CreateExpenseRequest): Promise<string> {
@@ -356,7 +370,7 @@ export async function createExpense(db: Database, me: CurrentUser, input: Create
       .returning('id')
       .executeTakeFirstOrThrow();
     const written = await writeDefinition(trx, me.buildingId, expense.id, input);
-    await refreshDraftTotal(trx, me.buildingId, expense.id, input, monthStart(month), written);
+    await refreshDraftTotal(trx, me.buildingId, expense.id, input, month, written);
     await writeAudit(trx, {
       buildingId: me.buildingId,
       userId: me.id,
@@ -401,11 +415,11 @@ export async function updateExpense(
       .where('id', '=', id)
       .execute();
     const written = await writeDefinition(trx, me.buildingId, id, input);
-    await refreshDraftTotal(trx, me.buildingId, id, input, monthStart(month), written);
+    await refreshDraftTotal(trx, me.buildingId, id, input, month, written);
 
     if (wasApproved) {
       const fresh = await lockExpense(trx, me.buildingId, id);
-      const result = await computeAllocation(trx, me.buildingId, fresh, monthStart(month));
+      const result = await computeAllocation(trx, me.buildingId, fresh, month);
       await trx.updateTable('monthly_expenses').set({ total_amount: money.str(result.total) }).where('id', '=', id).execute();
       await writeSnapshot(trx, id, result);
       // The total is a budget: lowering it below what was already spent simply shows as over-budget.
@@ -441,7 +455,7 @@ export async function previewExpense(db: Database, buildingId: string, id: strin
     .executeTakeFirst();
   if (!e) throw Errors.notFound('Expense');
   try {
-    const result = await computeAllocation(db, buildingId, e, monthStart({ year: e.m_year, month: e.m_month }));
+    const result = await computeAllocation(db, buildingId, e, { year: e.m_year, month: e.m_month });
     const names = await loadPersons(db, buildingId, result.persons.map((p) => p.personId));
     return {
       ok: true,
@@ -473,7 +487,7 @@ export async function approveExpense(db: Database, me: CurrentUser, id: string):
     if (e.approval_status !== 'DRAFT') {
       throw Errors.unprocessable(ErrorCodes.EXPENSE_NOT_DRAFT, 'Only a DRAFT expense can be approved');
     }
-    const result = await computeAllocation(trx, me.buildingId, e, monthStart(month));
+    const result = await computeAllocation(trx, me.buildingId, e, month);
     await trx
       .updateTable('monthly_expenses')
       .set({ approval_status: 'APPROVED', total_amount: money.str(result.total), approved_at: new Date(), approved_by: me.id })

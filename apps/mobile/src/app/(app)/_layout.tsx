@@ -40,6 +40,7 @@ export default function AppLayout() {
       <Stack.Screen name="reports/monthly/[id]" options={{ title: 'التقرير الشهري' }} />
       <Stack.Screen name="apartments/new" options={{ title: 'إضافة شقة', presentation: 'modal' }} />
       <Stack.Screen name="apartments/[id]" options={{ title: 'بيانات الشقة' }} />
+      <Stack.Screen name="apartments/late-join/[id]" options={{ title: 'مراجعة بنود الشهر' }} />
       <Stack.Screen name="apartments/bulk" options={{ title: 'إضافة أدوار وشقق', presentation: 'modal' }} />
       <Stack.Screen name="months/[id]" options={{ title: 'الشهر المحاسبي' }} />
       <Stack.Screen name="months/close/[id]" options={{ title: 'قفل الشهر' }} />

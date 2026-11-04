@@ -9,6 +9,7 @@ import {
   UuidSchema,
   type ActiveStatus,
 } from './common';
+import type { ReallocationDto } from './payments';
 
 // ---------- Building ----------
 
@@ -19,6 +20,8 @@ export const UpdateBuildingRequestSchema = z
     floorsCount: z.int().positive().max(200).nullish(),
     /** Only while no accounting month exists. */
     systemStartDate: IsoDateSchema.refine((d) => d.endsWith('-01'), { message: 'must be the first day of a month' }).optional(),
+    /** A vacant apartment taken on or before this day counts for that month (1 = day 1 only). */
+    lateJoinCutoffDay: z.int().min(1).max(28).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'nothing to update' });
 export type UpdateBuildingRequest = z.infer<typeof UpdateBuildingRequestSchema>;
@@ -34,6 +37,36 @@ export interface BuildingDto {
   timezone: string;
   systemStartDate: string;
   setupStatus: SetupStatus;
+  lateJoinCutoffDay: number;
+}
+
+// ---------- Late responsibility for a vacant apartment (approved 2026-11-04) ----------
+
+export interface LateJoinDto {
+  /** The apartment was vacant on day 1 and got a responsible person within the cutoff of an open month. */
+  applicable: boolean;
+  /** Some suggested expenses do not include the apartment yet. */
+  pending: boolean;
+  cutoffDay: number;
+  month: { id: string; year: number; month: number; status: string } | null;
+  person: { id: string; name: string } | null;
+  apartment: { id: string; number: string };
+  expenses: { expenseId: string; name: string; status: 'DRAFT' | 'APPROVED'; included: boolean; suggested: boolean }[];
+  templates: { templateId: string; name: string; included: boolean; suggested: boolean }[];
+}
+
+export const LateJoinApplyRequestSchema = z.object({
+  expenseIds: z.array(UuidSchema).max(200),
+  templateIds: z.array(UuidSchema).max(200),
+});
+export type LateJoinApplyRequest = z.infer<typeof LateJoinApplyRequestSchema>;
+
+export interface LateJoinResultDto {
+  dryRun: boolean;
+  /** Month dues per person before → after (only persons whose due changed). */
+  changes: { personId: string; personName: string; before: string; after: string }[];
+  /** Residents who had already paid more than their new due: the excess is moved (oldest arrears, else extra contribution). */
+  reallocations: ReallocationDto[];
 }
 
 // ---------- Setup mode ----------

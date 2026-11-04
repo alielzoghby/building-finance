@@ -45,7 +45,7 @@ function useInvalidateAll() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ['persons', 'person', 'apartments', 'apartment', 'setup', 'reports'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      ['persons', 'person', 'apartments', 'apartment', 'setup', 'reports', 'months', 'month'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
 }
 

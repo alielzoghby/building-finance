@@ -3,6 +3,7 @@ import { SetupCard } from '@/features/setup/SetupCard';
 import { useAuth, usePermissions } from '@/lib/auth';
 import { Avatar, Body, Button, Card, IconCircle, ListRow, Screen, SectionTitle, Segmented } from '@/ui/components';
 import { useTheme } from '@/ui/ThemeProvider';
+import { LateJoinSetting } from '@/features/people/LateJoinSetting';
 import type { ThemeMode } from '@/ui/theme';
 import { View } from 'react-native';
 
@@ -48,6 +49,7 @@ export default function MoreScreen() {
       <ListRow left={<IconCircle icon="chatbubble-ellipses-outline" />} title="إعدادات رسالة واتساب" subtitle="التحية وشكل كل بند (مثلاً المياه 70 ثابت)" onPress={() => router.push('/message-settings')} />
       <ListRow left={<IconCircle icon="time-outline" />} title="الأرصدة الافتتاحية" subtitle="مديونيات السكان من قبل النظام" onPress={() => router.push('/opening-balances')} />
 
+      {isAdmin ? <LateJoinSetting /> : null}
       {isAdmin ? (
         <ListRow left={<IconCircle icon="cloud-download-outline" />} title="النسخ الاحتياطي" subtitle="تنزيل نسخة من كل البيانات" onPress={() => router.push('/backup')} />
       ) : null}

@@ -10,12 +10,15 @@ import {
   CreateApartmentRequestSchema,
   CreatePersonRequestSchema,
   EndAssignmentRequestSchema,
+  LateJoinApplyRequestSchema,
   PaginationQuerySchema,
   UpdateApartmentRequestSchema,
   UpdateAssignmentRequestSchema,
   UpdatePersonRequestSchema,
 } from '@bfm/contracts';
 import * as dues from '../dues/service';
+import * as lateJoin from '../expenses/late-join.service';
+import { isDryRun, maybeDryRun } from '../../platform/dry-run';
 import * as onBehalf from '../payments/on-behalf.service';
 import * as setup from '../setup/service';
 import { adminOnly, canOperate, requireAuth } from '../../platform/auth';
@@ -147,6 +150,14 @@ export const apartmentRoutes = new Hono<AppEnv>()
     const t = await today(c);
     await apartments.changeApartmentStatus(c.var.db, c.var.user, id, input, t);
     return c.json(await apartments.getApartment(c.var.db, c.var.user.buildingId, id, t));
+  })
+  // Late responsibility for a vacant apartment: review, then re-allocate the month (approved 2026-11-04)
+  .get('/:id/late-join', async (c) => c.json(await lateJoin.getLateJoin(c.var.db, c.var.user.buildingId, uuidParam(c, 'id'))))
+  .post('/:id/late-join', canOperate, async (c) => {
+    const id = uuidParam(c, 'id');
+    const input = await parseJson(c, LateJoinApplyRequestSchema);
+    const dryRun = isDryRun(c.req.query('dryRun'));
+    return c.json(await maybeDryRun(c.var.db, dryRun, (trx) => lateJoin.applyLateJoin(trx, c.var.user, id, input, dryRun)));
   })
   .post('/:id/assignments', canOperate, async (c) => {
     const id = uuidParam(c, 'id');
