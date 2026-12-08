@@ -7,7 +7,7 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // https://building-finance-api.linkinbio-api.workers.dev (workers.dev on; preview URLs off)
+  // The workers.dev hostname is issued per deployment. See DEPLOY.md. (workers_dev on; preview URLs off)
   "workers_dev": true,
   "preview_urls": false,
   "hyperdrive": [
@@ -28,6 +28,7 @@
     "LOGIN_MAX_ATTEMPTS": "5",
     "LOGIN_LOCK_MINUTES": "15",
     // The web app's address (Cloudflare Pages). Comma-separated if more than one.
-    "ALLOWED_ORIGINS": "https://building-finance.pages.dev"
+    // Set per environment: replace the placeholder with your own Pages hostname. See DEPLOY.md.
+    "ALLOWED_ORIGINS": "https://<your-pages-subdomain>.pages.dev"
   }
 }
