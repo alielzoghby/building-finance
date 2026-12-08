@@ -22,7 +22,7 @@ export interface RawEnv {
   PBKDF2_ITERATIONS?: string;
   LOGIN_MAX_ATTEMPTS?: string;
   LOGIN_LOCK_MINUTES?: string;
-  /** Comma-separated, e.g. https://building-finance.pages.dev */
+  /** Comma-separated, e.g. https://<your-pages-subdomain>.pages.dev */
   ALLOWED_ORIGINS?: string;
   /** R2 bucket binding for the daily backup (optional). */
   BACKUPS?: unknown;
