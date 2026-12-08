@@ -2,8 +2,8 @@
 
 Financial management for a single residential building: residents, apartments, expenses, dues, collections, treasury and monthly closing.
 
-- Business rules: [BRD.md](BRD.md) · [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [USER_FLOWS.md](USER_FLOWS.md) (all v1.1)
-- Technical design and hosting: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Data model: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · User flows: [USER_FLOWS.md](USER_FLOWS.md)
+- Deployment: [DEPLOY.md](DEPLOY.md). The deploy URL is configured per environment (Workers for the API, Pages for the web build); no live hostname is stored in the repo.
 
 ## Requirements
 
