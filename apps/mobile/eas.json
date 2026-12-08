@@ -11,7 +11,7 @@
       },
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://building-finance-api.linkinbio-api.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://building-finance-api.YOUR-SUBDOMAIN.workers.dev"
       }
     }
   }
